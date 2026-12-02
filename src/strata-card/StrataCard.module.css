@@ -1,0 +1,261 @@
+.stage {
+  --sc-px: 0;
+  --sc-py: 0;
+  --sc-rx: 0deg;
+  --sc-ry: 0deg;
+  --sc-mx: 50%;
+  --sc-my: 50%;
+  --sc-band: 50%;
+  --sc-band-a: 0;
+  --sc-thick: 4.2px;
+  --sc-rim-left: rgb(72, 70, 68);
+  --sc-rim-right: rgb(72, 70, 68);
+  --sc-band-color: 225, 235, 255;
+  --sc-spot-color: 246, 248, 250;
+  --sc-spot-alpha: 0.16;
+  --sc-shadow-color: rgba(0, 0, 0, 0.56);
+
+  position: relative;
+  display: block;
+  width: min(33rem, 100%);
+  aspect-ratio: 1000 / 631;
+  perspective: 1150px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.stage:focus-visible {
+  border-radius: 3.4% / 5.4%;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 0 5px rgba(79, 134, 247, 0.65);
+}
+
+/* Outer 3D container: pointer-driven tilt only (decoupled from flip timing) */
+.tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--sc-rx)) rotateY(var(--sc-ry));
+  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.isLit .tilt {
+  transition: transform 0.08s linear;
+}
+
+/* Floating ambient elevation shadow */
+.shadow {
+  position: absolute;
+  inset: 3% 4%;
+  border-radius: 5% / 8%;
+  background: var(--sc-shadow-color);
+  filter: blur(22px);
+  opacity: 0.85;
+  transform: translate3d(
+      calc(var(--sc-px) * -10px),
+      calc(18px + var(--sc-py) * -8px),
+      -60px
+    )
+    scale(0.95);
+  transition:
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.36s ease;
+  pointer-events: none;
+}
+
+.isLit .shadow {
+  opacity: 0.96;
+  transition:
+    transform 0.1s linear,
+    opacity 0.2s ease;
+}
+
+/* Inner 3D container: 180-degree front/back flip only */
+.flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.isFlipped .flipper {
+  transform: rotateY(180deg);
+}
+
+/* Left & right machined metallic thickness strips */
+.rim {
+  position: absolute;
+  top: 5.1%;
+  width: var(--sc-thick);
+  height: 89.8%;
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.rimLeft {
+  left: 0;
+  background: var(--sc-rim-left);
+  transform: translateX(-50%) rotateY(-90deg);
+}
+
+.rimRight {
+  right: 0;
+  background: var(--sc-rim-right);
+  transform: translateX(50%) rotateY(90deg);
+}
+
+/* Card Faces */
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 3.2% / 5.07%;
+  overflow: hidden;
+  isolation: isolate;
+  clip-path: inset(0 round 3.2% / 5.07%);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.front {
+  transform: translateZ(calc(var(--sc-thick) / 2));
+}
+
+.back {
+  transform: rotateY(180deg) translateZ(calc(var(--sc-thick) / 2));
+}
+
+/* Three stacked canvas layers */
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.layerBase {
+  z-index: 1;
+}
+
+.layerTopo {
+  z-index: 2;
+  transform: translate3d(
+      calc(var(--sc-px) * -7px),
+      calc(var(--sc-py) * -5px),
+      0
+    )
+    scale(1.035);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.isLit .layerTopo {
+  transition: transform 0.12s ease-out;
+}
+
+.layerInk {
+  z-index: 3;
+}
+
+/* Layer 4: Dual-layer optical gloss (diagonal sweep + radial spotlight)
+ * Note: When flipped, .flipper (180deg) + .back (180deg) = 360deg net rotation,
+ * so .back local X already aligns 1:1 with screen X — no coordinate mirroring needed.
+ */
+.gloss {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    105deg,
+    transparent calc(var(--sc-band) - 22%),
+    rgba(var(--sc-band-color), var(--sc-band-a)) var(--sc-band),
+    transparent calc(var(--sc-band) + 22%)
+  );
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.gloss::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--sc-mx) var(--sc-my),
+    rgba(var(--sc-spot-color), var(--sc-spot-alpha)),
+    rgba(var(--sc-spot-color), 0) 46%
+  );
+}
+
+.isLit .gloss {
+  opacity: 1;
+  transition: opacity 0.14s ease;
+}
+
+/* Accessibility: Reduced motion degrades cleanly to cross-fade */
+@media (prefers-reduced-motion: reduce) {
+  .tilt,
+  .isLit .tilt {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .layerTopo,
+  .isLit .layerTopo {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .flipper,
+  .isFlipped .flipper {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .rim {
+    display: none;
+  }
+
+  .front,
+  .back {
+    transform: none !important;
+    transition: opacity 0.28s ease;
+  }
+
+  .front {
+    opacity: 1;
+    z-index: 2;
+  }
+
+  .back {
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .isFlipped .front {
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .isFlipped .back {
+    opacity: 1;
+    z-index: 2;
+    pointer-events: auto;
+  }
+}
